@@ -2,7 +2,10 @@ SELECT
 	n.nspname       AS "Schema", 
 	c.relname       AS "Table", 
 	t.tgname        AS "Trigger", 
-	p.proname       AS "Function",
+	CASE
+		WHEN fn.nspname <> n.nspname THEN fn.nspname || '.' || p.proname
+		ELSE p.proname
+	END             AS "Function",
 	CASE 
 		WHEN (tgtype::int::bit(7) & b'0000001')::int = 0 THEN 'STATEMENT' 
 		ELSE 'EACH ROW' 
@@ -26,8 +29,9 @@ SELECT
 FROM 
 	pg_trigger t
 	JOIN pg_proc p ON t.tgfoid = p.oid
+	JOIN pg_namespace fn ON fn.oid = p.pronamespace
 	JOIN pg_class c ON c.oid = t.tgrelid
 	JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE
 	tgisconstraint = FALSE 
-GROUP BY n.nspname, c.relname, t.tgname, p.proname, t.tgtype, t.tgenabled, t.tgdeferrable, t.tginitdeferred;
+GROUP BY n.nspname, c.relname, t.tgname, fn.nspname, p.proname, t.tgtype, t.tgenabled, t.tgdeferrable, t.tginitdeferred;
